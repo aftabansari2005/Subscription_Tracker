@@ -1,0 +1,120 @@
+import mongoose from "mongoose";
+import jwt from "jsonwebtoken";
+import bcrypt from 'bcryptjs';
+import { JWT_SECRET, JWT_EXPIRES_IN } from "../config/env.js";
+
+import userSchema from "../models/users.model.js";
+
+export const signUp = async (req, res, next) => {
+    const session = await mongoose.startSession();
+    session.startTransaction();
+    try {
+        const { name, email, password } = req.body;
+
+        const existingUser = await userSchema.findOne({ email });
+        if (existingUser) {
+            const error = new Error("User already Exists");
+            error.statusCode = 409;
+            throw error;
+        }
+        // Hash Password
+        const salt = await bcrypt.genSalt(10);
+        const hashedPassword = await bcrypt.hash(password, salt);
+        const newUser = await userSchema.create([{ name, email, password: hashedPassword }], { session });
+
+        const token = jwt.sign({ userId: newUser[0]._id }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
+
+        await session.commitTransaction();
+        session.endSession();
+        res.status(201).json({ 
+            success: true,
+            message: "User created successfully",
+            data: {
+                token,
+                user: {
+                    id: newUser[0]._id,
+                    name: newUser[0].name,
+                    email: newUser[0].email
+                }
+            }
+        });
+    } catch (error) {
+        await session.abortTransaction();
+        session.endSession();
+        next(error);
+    }
+}
+
+export const signIn = async (req, res, next) => { 
+    const session = await mongoose.startSession();
+    session.startTransaction();
+    try {
+        const { email, password } = req.body;
+        const user = await userSchema.findOne({ email });
+
+        if (!user) {
+            const error = new Error("User not found");
+            error.statusCode = 404;
+            throw error;
+        
+            }
+            const isMatch = await bcrypt.compare(password, user.password);
+            if (!isMatch) {
+                const error = new Error("Invalid credentials");
+                error.statusCode = 401;
+                throw error;
+            
+                }
+            const token = jwt.sign({ userId: user._id }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
+            await session.commitTransaction();
+            session.endSession();
+            res.status(200).json({ 
+                success: true,
+                message: "User signed in successfully", 
+                data: {
+                    token,
+                    user: {
+                        id: user._id,
+                        name: user.name,
+                        email: user.email
+                    }
+                }
+            });
+            } catch (error) {
+                await session.abortTransaction();
+                session.endSession();
+                next(error);
+            
+                }
+                
+}
+
+export const signOut = async (req, res, next) => { 
+    try {
+        let token = req.header("Authorization");
+        
+        if (token && token.startsWith('Bearer ')) {
+            token = token.split(' ')[1];
+        }
+        
+        if (!token) {
+            const error = new Error("No token, authorization denied");
+            error.statusCode = 401;
+            throw error;
+        }
+        
+        jwt.verify(token, JWT_SECRET, (err, _) => {
+            if (err) {
+                const error = new Error("Token invalid, authorization denied");
+                error.statusCode = 403;
+                throw error;
+            }
+            res.status(200).json({ 
+                success: true,
+                message: "User signed out successfully" 
+            });
+        });
+    } catch (error) {
+        next(error);
+    }
+}

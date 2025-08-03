@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subscription Tracker - Manage Your Subscriptions</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="stylesheets/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.10/dayjs.min.js"></script>
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div id="loading-screen" class="loading-screen">
+        <div class="loading-spinner">
+            <i class="fas fa-credit-card"></i>
+            <p>Loading Subscription Tracker...</p>
+        </div>
+    </div>
+
+    <!-- Authentication Section -->
+    <div id="auth-section" class="auth-section">
+        <div class="auth-container">
+            <div class="auth-header">
+                <h1><i class="fas fa-credit-card"></i> Subscription Tracker</h1>
+                <p>Manage all your subscriptions in one place</p>
+            </div>
+
+            <!-- Login Form -->
+            <div id="login-form" class="auth-form active">
+                <h2>Welcome Back</h2>
+                <form id="loginForm">
+                    <div class="form-group">
+                        <label for="loginEmail">Email</label>
+                        <input type="email" id="loginEmail" required>
+                        <i class="fas fa-envelope"></i>
+                    </div>
+                    <div class="form-group">
+                        <label for="loginPassword">Password</label>
+                        <input type="password" id="loginPassword" required>
+                        <i class="fas fa-lock"></i>
+                    </div>
+                    <button type="submit" class="btn-primary">
+                        <i class="fas fa-sign-in-alt"></i> Sign In
+                    </button>
+                </form>
+                <p class="auth-switch">
+                    Don't have an account? 
+                    <a href="#" onclick="switchToRegister()">Sign up here</a>
+                </p>
+            </div>
+
+            <!-- Register Form -->
+            <div id="register-form" class="auth-form">
+                <h2>Create Account</h2>
+                <form id="registerForm">
+                    <div class="form-group">
+                        <label for="registerName">Full Name</label>
+                        <input type="text" id="registerName" required>
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div class="form-group">
+                        <label for="registerEmail">Email</label>
+                        <input type="email" id="registerEmail" required>
+                        <i class="fas fa-envelope"></i>
+                    </div>
+                    <div class="form-group">
+                        <label for="registerPassword">Password</label>
+                        <input type="password" id="registerPassword" required>
+                        <i class="fas fa-lock"></i>
+                    </div>
+                    <button type="submit" class="btn-primary">
+                        <i class="fas fa-user-plus"></i> Create Account
+                    </button>
+                </form>
+                <p class="auth-switch">
+                    Already have an account? 
+                    <a href="#" onclick="switchToLogin()">Sign in here</a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Application -->
+    <div id="app-section" class="app-section hidden">
+        <!-- Navigation -->
+        <nav class="navbar">
+            <div class="nav-brand">
+                <i class="fas fa-credit-card"></i>
+                <span>Subscription Tracker</span>
+            </div>
+            <div class="nav-menu">
+                <a href="#" onclick="showSection('dashboard')" class="nav-item active">
+                    <i class="fas fa-tachometer-alt"></i> Dashboard
+                </a>
+                <a href="#" onclick="showSection('subscriptions')" class="nav-item">
+                    <i class="fas fa-list"></i> Subscriptions
+                </a>
+                <a href="#" onclick="showSection('renewals')" class="nav-item">
+                    <i class="fas fa-calendar-alt"></i> Renewals
+                </a>
+                <a href="#" onclick="showSection('profile')" class="nav-item">
+                    <i class="fas fa-user"></i> Profile
+                </a>
+            </div>
+            <div class="nav-user">
+                <span id="userName">Loading...</span>
+                <button onclick="logout()" class="btn-logout">
+                    <i class="fas fa-sign-out-alt"></i>
+                </button>
+            </div>
+        </nav>
+
+        <!-- Dashboard Section -->
+        <div id="dashboard-section" class="content-section active">
+            <div class="dashboard-header">
+                <h1>Dashboard</h1>
+                <button onclick="showAddSubscriptionModal()" class="btn-primary">
+                    <i class="fas fa-plus"></i> Add Subscription
+                </button>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-credit-card"></i>
+                    </div>
+                    <div class="stat-content">
+                        <h3 id="totalSubscriptions">0</h3>
+                        <p>Active Subscriptions</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-dollar-sign"></i>
+                    </div>
+                    <div class="stat-content">
+                        <h3 id="monthlySpend">$0</h3>
+                        <p>Monthly Spend</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-calendar-check"></i>
+                    </div>
+                    <div class="stat-content">
+                        <h3 id="upcomingRenewals">0</h3>
+                        <p>Upcoming Renewals</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <div class="stat-content">
+                        <h3 id="yearlySpend">$0</h3>
+                        <p>Yearly Spend</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dashboard-content">
+                <div class="chart-container">
+                    <h3>Spending Overview</h3>
+                    <canvas id="spendingChart"></canvas>
+                </div>
+                <div class="recent-subscriptions">
+                    <h3>Recent Subscriptions</h3>
+                    <div id="recentSubscriptionsList">
+                        <!-- Dynamic content -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Subscriptions Section -->
+        <div id="subscriptions-section" class="content-section">
+            <div class="section-header">
+                <h1>My Subscriptions</h1>
+                <button onclick="showAddSubscriptionModal()" class="btn-primary">
+                    <i class="fas fa-plus"></i> Add New
+                </button>
+            </div>
+            <div class="subscriptions-grid" id="subscriptionsGrid">
+                <!-- Dynamic content -->
+            </div>
+        </div>
+
+        <!-- Renewals Section -->
+        <div id="renewals-section" class="content-section">
+            <div class="section-header">
+                <h1>Upcoming Renewals</h1>
+                <div class="filter-controls">
+                    <select id="renewalFilter" onchange="filterRenewals()">
+                        <option value="7">Next 7 days</option>
+                        <option value="30" selected>Next 30 days</option>
+                        <option value="90">Next 90 days</option>
+                    </select>
+                </div>
+            </div>
+            <div class="renewals-timeline" id="renewalsTimeline">
+                <!-- Dynamic content -->
+            </div>
+        </div>
+
+        <!-- Profile Section -->
+        <div id="profile-section" class="content-section">
+            <div class="section-header">
+                <h1>Profile Settings</h1>
+            </div>
+            <div class="profile-content">
+                <div class="profile-card">
+                    <div class="profile-avatar">
+                        <i class="fas fa-user-circle"></i>
+                    </div>
+                    <form id="profileForm">
+                        <div class="form-group">
+                            <label for="profileName">Full Name</label>
+                            <input type="text" id="profileName" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="profileEmail">Email</label>
+                            <input type="email" id="profileEmail" required>
+                        </div>
+                        <button type="submit" class="btn-primary">
+                            <i class="fas fa-save"></i> Update Profile
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add/Edit Subscription Modal -->
+    <div id="subscriptionModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">Add Subscription</h2>
+                <button onclick="closeModal()" class="modal-close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="subscriptionForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="subName">Service Name</label>
+                        <input type="text" id="subName" required placeholder="e.g., Netflix">
+                    </div>
+                    <div class="form-group">
+                        <label for="subPrice">Price</label>
+                        <input type="number" id="subPrice" step="0.01" required placeholder="15.99">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="subCurrency">Currency</label>
+                        <select id="subCurrency" required>
+                            <option value="USD">USD ($)</option>
+                            <option value="EUR">EUR (€)</option>
+                            <option value="GBP">GBP (£)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="subFrequency">Billing Frequency</label>
+                        <select id="subFrequency" required>
+                            <option value="monthly">Monthly</option>
+                            <option value="yearly">Yearly</option>
+                            <option value="weekly">Weekly</option>
+                            <option value="daily">Daily</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="subCategory">Category</label>
+                        <select id="subCategory" required>
+                            <option value="entertainment">Entertainment</option>
+                            <option value="technology">Technology</option>
+                            <option value="sports">Sports</option>
+                            <option value="news">News</option>
+                            <option value="lifestyle">Lifestyle</option>
+                            <option value="finance">Finance</option>
+                            <option value="politics">Politics</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="subPaymentMethod">Payment Method</label>
+                        <input type="text" id="subPaymentMethod" required placeholder="Credit Card">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="subStartDate">Start Date</label>
+                    <input type="date" id="subStartDate" required>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" onclick="closeModal()" class="btn-secondary">Cancel</button>
+                    <button type="submit" class="btn-primary">
+                        <i class="fas fa-save"></i> Save Subscription
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="toast">
+        <div class="toast-content">
+            <i class="toast-icon"></i>
+            <span class="toast-message"></span>
+        </div>
+    </div>
+
+    <script src="javascripts/app.js"></script>
+</body>
+</html>
