@@ -262,5 +262,6 @@ This project is licensed under the ISC License - see the package.json file for d
 
 ## Support
 
-If you encounter any issues or have questions, please open an issue in the repository.#   S u b s c r i p t i o n _ T r a c k e r  
+If you encounter any issues or have questions, please open an issue in the repository.#   S u b s c r i p t i o n _ T r a c k e r 
+ 
  
